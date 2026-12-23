@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071a23">
+<link rel="icon" href="data:,">
+<title>Lá thư chưa gửi · Quảng Trị 1972</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="waterfront" hidden></canvas>
+<canvas id="world" aria-label="Cảnh chơi nhìn chéo từ trên"></canvas>
+<div id="shade"></div>
+<div id="motes" aria-hidden="true"></div>
+<header>
+<button id="audio" aria-label="Bật âm thanh"></button>
+<button id="full" aria-label="Toàn màn hình"></button>
+<button id="pause" hidden aria-label="Tạm dừng"></button>
+</header>
+<main id="screen"></main>
+<section id="game" hidden>
+  <div id="mission"><div class="eyebrow" id="chapter"></div><strong id="target"></strong><div id="stats"></div></div>
+  <div id="prompt" role="status"></div>
+  <div id="controls"></div>
+</section>
+<script src="river.bundle.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+<script src="song.js"></script>
+<script src="pho.js"></script>
+<script src="truong.js"></script>
+<script src="day.js"></script>
+<script>boot()</script>
+</body>
+</html>
