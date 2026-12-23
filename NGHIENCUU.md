@@ -23,3 +23,9 @@
 2. Thử cỡ nhân vật, góc và hướng xương, bờ, lau, đò. Kiểm tra ảnh cận, mốc đặt chân, hướng bơi.
 3. Thử điều khiển, cứu người, lặn, báo động, bóng và hiệu ứng nổ. Giữ đường dự phòng cho máy thiếu WebGL.
 4. Hoàn thiện giao diện và âm thanh, xem lại ảnh desktop/điện thoại, kiểm tra gói HTML ngoại tuyến. Ghi nhận các giới hạn trong BAOCAO.md.
+
+## Kết quả xem bản gh-pages
+
+Sau lần chờ tải đầu tiên bị quá hạn, đã chạy cục bộ [bản gh-pages 21683d9](https://github.com/op7418/guizang-game-skill/tree/21683d9e00bd3736efe52f78d8380debbd2af3d3), bấm vào màn mở đầu và gửi phím W. Ảnh kiểm tra xác nhận cảnh dẫn nhập với đèn đặt dọc lối, hạt tuyết ở nhiều lớp xa gần, dải điện ảnh và giao diện thu gọn. Không dùng ảnh đó trong repo. Không kết luận về cảm giác điều khiển toàn trận từ cảnh này. Chuyển động giao chiến trong bảng được xem qua các khung hình GIF do tác giả công bố. Không lấy thước đo tốc độ từ Chromium dựng bằng phần mềm.
+
+**Điểm giữ riêng cho trò chơi này.** Đặt điểm sáng ở mũi đò, đầu ván và phản quang dưới nước. Dùng hạt sáng và khói thay cho tuyết. Tín hiệu chính là vị trí người cần cứu và nhịp pháo. Không thêm giao chiến vào cảnh sông. Sương dùng lớp vật liệu trong suốt và fog theo độ sâu. Quầng sáng được vẽ cục bộ, chưa triển khai toàn bộ chuỗi hậu kỳ của bản mẫu.
