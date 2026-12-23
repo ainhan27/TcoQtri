@@ -114,21 +114,46 @@ def school():
     assert t.evaluate('record.scout')
     click('Ngồi cạnh')
     print('03 pass',suffix)
+def wire():
+    click('Lần theo');click('Vào chặng')
+    expect(t.locator('#stats')).to_contain_text('1/6' if mobile else '0/6')
+    if not mobile:
+        t.evaluate('()=>{for(let i=0;i<550&&running;i++)stage.update(.1)}')
+        click('Chơi lại chặng')
+        t.keyboard.press('1')
+    for x,y,n in [(38,72,2),(38,27,1),(62,27,1),(62,72,3),(86,72,1)]:
+        for _ in range(n):point(x,y)
+        if x==38 and y==27:shot('day'+suffix)
+    goal('Đoạn cuối')
+    if mobile:
+        box=t.locator('#controls button:visible').last.bounding_box()
+        touch=t.context.new_cdp_session(t)
+        touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+12,'y':box['y']+12}]})
+    else:
+        click('Gọi trạm')
+        t.keyboard.down('Space')
+    expect(t.locator('h2')).to_contain_text('Nghe rõ')
+    if mobile:touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    else:t.keyboard.up('Space')
+    click('Mở lá thư')
+    assert t.evaluate('record.operator')==(not mobile)
+    expect(t.locator('.paper')).to_contain_text('viết cho xong')
+    print('04 pass',suffix)
 def run():
-    if os.getenv('FROM')=='3':
+    start_at=int(os.getenv('FROM','1'))
+    if start_at>1:
         t.goto(URL)
-        t.evaluate("bandage=>{save({step:2,name:'Lê Văn Minh',bandage,supply:true});resumeSave()}",not mobile)
-        school()
-        return
-    if os.getenv('FROM')=='2':
-        t.goto(URL)
-        t.evaluate("gear=>{save({step:1,name:'Lê Văn Minh',gear,supply:true});resumeSave()}",'sling' if mobile else 'cloth')
+        t.evaluate("""([step,m])=>{save({step,name:'Lê Văn Minh',gear:m?'sling':'cloth',bandage:!m,supply:true,listen:!m});resumeSave()}""",[start_at-1,mobile])
     else:
         cross()
         click('Đi tiếp')
-    street()
-    click('Thêm hai' if mobile else 'Băng cứu')
-    school()
+    if start_at<=2:
+        street()
+        click('Thêm hai' if mobile else 'Băng cứu')
+    if start_at<=3:
+        school()
+        click('Cầm tay' if mobile else 'Gọi đi')
+    wire()
 if __name__=='__main__':
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
