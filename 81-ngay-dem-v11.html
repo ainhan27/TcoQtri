@@ -537,12 +537,26 @@ obj(boat,0x442e1e,0,.1,0,3,.44,.64,rock)
 for(let i=-2;i<=2;i++)obj(boat,stone,i*.85,.41,0,.2,.075,1.03)
 
 // Batch static props with the same geometry into a single draw call.
-for(const geo of [cube,rock,ball]){
- const groupMeshes=scene.children.filter(o=>o.isMesh&&o.geometry===geo&&!o.material.map&&!o.isInstancedMesh)
- if(!groupMeshes.length)continue
- const all=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),groupMeshes.length)
- groupMeshes.forEach((o,i)=>{o.updateMatrix();all.setMatrixAt(i,o.matrix);all.setColorAt(i,o.material.color);scene.remove(o)})
+{
+const groups=new Map([[cube,[]],[rock,[]],[ball,[]]])
+// Stable compaction at startup, before any scene listeners are installed.
+const children=scene.children
+let keep=0
+for(const o of children){
+ const bucket=o.isMesh&&!o.isInstancedMesh&&!o.material.map&&groups.get(o.geometry)
+ if(bucket){
+  bucket.push(o)
+  o.parent=null
+  o.dispatchEvent({type:'removed'})
+ }else children[keep++]=o
+}
+children.length=keep
+for(const [geo,items] of groups){
+ if(!items.length)continue
+ const all=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),items.length)
+ items.forEach((o,i)=>{o.updateMatrix();all.setMatrixAt(i,o.matrix);all.setColorAt(i,o.material.color)})
  scene.add(all)
+}
 }
 friend.position.x=1.05
 onkeydown=e=>{if(!book.open&&active)keys[bind8(e)]=1};onkeyup=e=>keys[bind8(e)]=0;onblur=()=>keys={}
