@@ -7,8 +7,8 @@ chapters.push({
   },
   help:()=>'<p>Chạm từng mối nối hoặc nhấn phím 1–6 để xoay theo chiều kim đồng hồ. Lần theo đường chấm từ trái sang phải. Dây sáng vàng khi có tín hiệu.</p><p>Khi đủ sáu mối, có thể dùng sáu giây gọi trạm phụ. Giữ hai đầu bằng nút bên dưới hoặc phím cách trong hai giây trước khi ngập.</p><small>'+(record.listen?'Người lính nghe máy giúp thêm 12 giây.':'Người lính đã nối sẵn mối đầu.')+' Tình huống hư cấu, không làm theo.</small>',
   create:wire,
-  afterLabel:'Nhận lệnh rút',
-  after:()=>advance({})
+  afterLabel:'Khép thư · Hết bản thử',
+  after:menu
 })
 function shelter(){
   ctx.fillStyle=gradient('#263437','#122d35')

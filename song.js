@@ -1,4 +1,22 @@
 'use strict';
+let river3D=null, ready3D=false
+window.River?.load.then(loaded=>ready3D=loaded)
+$('waterfront').addEventListener('webglcontextlost',e=>{
+  e.preventDefault()
+  river3D=null
+  ready3D=false
+  $('waterfront').hidden=true
+  document.body.classList.remove('river')
+})
+function openRiver(){
+  const canvas=$('waterfront')
+  if(!ready3D||!canvas.getContext('webgl2',{antialias:true}))return
+  try{
+    river3D ||= River.create(canvas)
+    document.body.classList.add('river')
+    canvas.hidden=false
+  }catch(error){console.warn('Dùng bản Canvas',error);river3D=null}
+}
 chapters.push({
   title:'Sông không ngủ',
   intro(){
@@ -21,7 +39,10 @@ chapters.push({
   }
 })
 function crossing(){
+  openRiver()
   const player=walker(25,94)
+  let reset=true,burst=0,marker=null
+  const close=new URLSearchParams(location.search).get('show')==='char'
   const route=[
     ...(record.detour?[{x:79,y:76,title:'Bơi vòng qua bãi lau'}]:[]),
     {x:44,y:60,title:'Bơi đến thuyền tiếp tế'},
@@ -31,8 +52,25 @@ function crossing(){
   ]
   let index=0,gas=4,life=3,flare=record.detour?7:5,pressure=24,held=false,under=false,warn=false
   const dive=hold('Lặn · Giữ',v=>held=v)
+  if(river3D)dive.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10m-5-5 5 5 5-5M2 16q3 3 6 0t6 0 7 0M2 20q3 3 6 0t6 0 7 0"/></svg>Lặn · Giữ'
   const rescue=route.length-3
+  function markerPosition(target){
+    const v=river3D.project(target)
+    const ceiling=innerHeight<500?98:152
+    const floor=innerHeight-(innerHeight<500?82:156)
+    return {x:clamp(v.x,53,innerWidth-53),y:clamp(v.y,Math.min(ceiling,floor),floor)}
+  }
   return {
+    aim3D(x,y){
+      if(!river3D)return false
+      const target=route[index]
+      if(!target)return false
+      const m=marker||markerPosition(target)
+      player.goal=Math.abs(x-m.x)<56&&y>m.y-80&&y<m.y+36 ? target : river3D.unproject(x,y)
+      return true
+    },
+    get destination(){return route[index]},
+    get marker(){return marker},
     player,release(){held=false;player.goal=null},
     update(dt){
       const active=index>=rescue
@@ -41,10 +79,12 @@ function crossing(){
       gas=clamp(gas+dt*(want?-1:1.7),0,4)
       dive.classList.toggle('down',under)
       player.walk(dt,under?10:18)
+      burst=Math.max(0,burst-dt*2.6)
       flare-=dt
       if(flare<=1.65&&!warn){warn=true;beep(500,.92,.075,1120)}
       if(flare<=0){
         if(!under && --life===0)return fail('Pháo sáng đã rọi trúng ba lần. Đợi lời báo “Lặn ngay” rồi giữ đến khi ánh sáng tắt.')
+        burst=1
         beep(115,.42,.11,43)
         warn=false
         flare=active?(record.detour?4.8:3.8):(record.detour?7:5)
@@ -53,6 +93,7 @@ function crossing(){
       if(dist(player,route[index])<5.5){
         beep(660)
         index++
+        marker=null
         if(index===rescue)flare=Math.min(flare,2.6)
         if(index===route.length){
           record.supply=true
@@ -64,8 +105,37 @@ function crossing(){
       message(!gas?'Hết hơi · Thả nút Lặn':near?(under?'Giữ đến khi hết sáng':'Lặn ngay!')+' · '+flare.toFixed(1)+'s':(index===rescue?'Đò chao! “Túm lấy dây!” · ':'')+'Pháo sáng sau '+Math.ceil(flare)+'s',near||!gas)
     },
     draw(){
-      river()
       const target=route[index]
+      if(!target)return
+      if(river3D){
+        const flash=Math.min(1,Math.max(0,(1.65-flare)*.63)+burst)
+        river3D.draw({player,target,t:clock,flash,under,burst,reset,close,rescue:index===rescue,letter:index===rescue+1})
+        reset=false
+        ctx.clearRect(0,0,innerWidth,innerHeight)
+        if(close)return
+        marker=markerPosition(target)
+        const x=marker.x,y=marker.y
+        const words=['Bãi lau','Thuyền','Cứu người','Bọc thư','Trao lệnh'][5-route.length+index]
+        ctx.save()
+        ctx.translate(x,y)
+        const r=25+3*sin(clock*4)
+        ctx.strokeStyle='#ffde8b';ctx.lineWidth=2
+        ctx.shadowBlur=10;ctx.shadowColor='#ffa040'
+        ctx.beginPath();ctx.ellipse(0,0,r,r*.44,0,0,PI*2);ctx.stroke()
+        ctx.translate(0,-27+sin(clock*3)*3)
+        poly('#ffe69f',-6,-7,0,-15,6,-7,0,1)
+        ctx.font='500 15px Lora,serif'
+        ctx.textAlign='center';ctx.shadowColor='#001317';ctx.shadowBlur=6
+        ctx.lineWidth=4;ctx.strokeStyle='#061622b0'
+        ctx.strokeText(words,0,-24);ctx.fillStyle='#fff2d7';ctx.fillText(words,0,-24)
+        ctx.restore()
+        if(under){
+          const here=river3D.project(player)
+          glow(here.x,here.y,24,'#92efffa8')
+        }
+        return
+      }
+      river()
       const boat=route[rescue-1]
       skiff(boat,.12+sin(clock*4)*(index===rescue?.24:.05))
       if(record.detour) local(route[0],()=>{

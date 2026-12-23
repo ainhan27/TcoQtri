@@ -94,6 +94,7 @@ function show(html){
 function menu(){
   freeze()
   stage=null
+  $('waterfront').hidden=true
   document.body.className=''
   ctx.clearRect(0,0,world.width,world.height)
   screenUI.className='menu'
@@ -152,6 +153,7 @@ function choose(name){
 function resumeSave(){
   record={...saved}
   if(record.won)return letter()
+  document.body.className=record.step===0?'dialogue':''
   chapters[record.step].intro()
 }
 function instruction(){
@@ -160,6 +162,7 @@ function instruction(){
 }
 function startStage(){
   record={...saved}
+  $('waterfront').hidden=true
   document.body.className='playing'
   resize()
   const def=chapters[record.step]
@@ -197,6 +200,7 @@ function letter(){
     [[def.afterLabel||'Chọn nâng cấp',def.after],['Chơi lại chặng',()=>{save({...record,won:false});resumeSave()}],['Về menu',menu]],true)
 }
 function advance(choice){
+  if(!chapters[record.step+1])return menu()
   save({...record,...choice,step:record.step+1,won:false})
   resumeSave()
 }
@@ -245,6 +249,7 @@ function walker(x,y){
 }
 function aim(e){
   if(!running)return
+  if(stage.aim3D?.(e.clientX,e.clientY))return
   const p={x:(e.clientX-view.left)/view.w*100,y:(e.clientY-view.top)/view.h*100}
   if(stage.player)stage.player.goal=p
   else if(e.type==='pointerdown')stage.tap?.(p)
@@ -257,9 +262,12 @@ addEventListener('keydown',e=>{
     else if(screenUI.querySelector('h2') && screenUI.querySelector('.eyebrow')?.textContent==='Tạm dừng')play()
     return
   }
-  if(!running || e.ctrlKey || e.altKey || e.metaKey)return
+  if(e.ctrlKey||e.altKey||e.metaKey||['Control','Alt','Meta'].includes(e.key)){keys.clear();return}
+  if(!running)return
   const key=e.key.toLowerCase()
   if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(key))e.preventDefault()
+  const opposite={w:'s',s:'w',a:'d',d:'a',arrowright:'arrowleft',arrowleft:'arrowright',arrowup:'arrowdown',arrowdown:'arrowup'}
+  keys.delete(opposite[key])
   keys.add(key)
   if(!e.repeat)stage.key?.(key)
 })
@@ -269,10 +277,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()
 function tick(now){
   const dt=clamp((now-last)/1000,0,.1)
   last=now
-  if(running){
+  if(running&&!window.riverLab?.stopped){
     clock+=dt
     stage.update(dt)
     stage.draw()
   }
   requestAnimationFrame(tick)
+}
+// Explicit test mode only. The same update and drawing paths serve normal play.
+if(new URLSearchParams(location.search).has('lab')){
+  window.riverLab={
+    stopped:true,
+    step(n=1,dt=1/60){
+      for(let i=0;i<n&&running;i++){clock+=dt;stage.update(dt)}
+      if(running)stage.draw()
+    }
+  }
 }
