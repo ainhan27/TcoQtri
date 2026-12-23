@@ -4,3 +4,4 @@
 - 01677ad · Áp dụng một lần bản vá đính kèm. Node 24, Three r160, 264/264 ca qua, không còn dịch phần tử bằng splice khi gom cảnh.
 - 232648e · Tái hiện nút kẹt khi không tạo được WebGL. Thêm đường chuyển tên sang index.html, đo đoạn đi mở đầu bằng thời gian thực và cho phép thiếu AudioContext. Chromium có WebGL tới hội thoại của Thành. Chờ thử lại đường 2D sau khi dựng chặng 1.
 - Biên soạn kịch bản năm chặng, phân biệt đề xuất và nội dung gốc. Đối chiếu bản đồ cấp tỉnh, ghi riêng các trang lịch sử bị chặn trong sổ tư liệu.
+- Chặng 1 · Thêm menu, tờ khai, hai đường bơi, lặn, cứu người, giữ thư, nâng cấp, lưu tại máy. Sau khi sửa lỗi resize lúc tải trên di động, cả hai lượt Playwright qua, gồm thua do pháo và thử lại trên máy tính, hai đường bơi và hai nâng cấp. V11 qua cả hai chế độ WebGL. Mới chuyển sang làm chặng 2 sau khi cả hai lượt đạt.

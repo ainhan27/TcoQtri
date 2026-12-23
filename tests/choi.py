@@ -1,0 +1,83 @@
+"""Run from the repo root with Python Playwright and Chromium."""
+import os
+from playwright.sync_api import sync_playwright, expect
+
+URL=os.getenv('GAME_URL','http://127.0.0.1:8011/')
+def shot(name):
+    if os.getenv('SCREENSHOTS'):
+        t.screenshot(path='anh/'+name+'.jpg',quality=88)
+def click(text):
+    button=t.locator('button:visible').filter(has_text=text).first
+    if mobile: button.tap()
+    else: button.click()
+def point(x,y):
+    pos=t.evaluate('([x,y])=>[X(x),Y(y)]',[x,y])
+    if mobile:t.touchscreen.tap(*pos)
+    else:t.mouse.click(*pos)
+def goal(title):
+    expect(t.locator('#target')).to_contain_text(title,timeout=9000)
+def start():
+    t.goto(URL)
+    t.evaluate('document.fonts.ready')
+    shot('menu'+suffix)
+    click('Cách chơi');click('Trở về')
+    click('Bắt đầu')
+    t.fill('#player','M1nh')
+    t.press('#player','Enter')
+    expect(t.locator('.error')).to_contain_text('chữ')
+    t.fill('#player',' Lê   Văn Minh ')
+    if mobile:click('Viết xuống')
+    else:t.press('#player','Enter')
+    click('Sợi chỉ')
+    click('Vòng qua' if mobile else 'Qua dòng')
+    click('Vào chặng')
+def cross():
+    start()
+    t.wait_for_timeout(300)
+    shot('song'+suffix)
+    if not mobile:
+        t.keyboard.press('Escape')
+        click('Tiếp tục')
+        expect(t.locator('h2')).to_have_text('Thử lại nhé',timeout=25000)
+        click('Chơi lại chặng')
+    if mobile:
+        point(79,76);goal('thuyền')
+    point(44,60);goal('Kéo')
+    shot('cuu'+suffix)
+    t.wait_for_function("document.querySelector('#prompt').classList.contains('alert')")
+    if mobile:
+        box=t.locator('#controls button').bounding_box()
+        touch=t.context.new_cdp_session(t)
+        touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+8,'y':box['y']+8}]})
+    else:t.keyboard.down('Space')
+    t.wait_for_function("!document.querySelector('#prompt').classList.contains('alert')")
+    if mobile:touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    else:t.keyboard.up('Space')
+    expect(t.locator('#stats')).to_contain_text('3/3')
+    point(65,47);goal('Vớt')
+    point(33,35);goal('Lên bờ')
+    point(68,6)
+    click('Viết thư')
+    expect(t.locator('.paper')).to_contain_text('gặt xong')
+    t.reload();click('Tiếp tục')
+    click('Chọn nâng cấp')
+    expect(t.locator('h2')).to_have_text('Hành trang qua phố')
+    click('Quai đeo' if mobile else 'Khăn lọc')
+    expect(t.locator('h2')).to_have_text('Quai đeo' if mobile else 'Khăn lọc khói')
+    assert t.evaluate('JSON.parse(localStorage.getItem(saveKey)).gear')==('sling' if mobile else 'cloth')
+    print('01 pass',suffix)
+def run():
+    cross()
+if __name__=='__main__':
+    with sync_playwright() as p:
+        b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+        for mobile in [False,True]:
+            suffix='-dt' if mobile else ''
+            t=b.new_page(viewport={'width':390,'height':844} if mobile else {'width':1440,'height':900},has_touch=mobile,is_mobile=mobile)
+            errors=[]
+            t.on('pageerror',lambda e: (errors.append(str(e)),print(e)))
+            t.set_default_timeout(7000)
+            run()
+            assert not errors,errors
+            t.close()
+        b.close()
