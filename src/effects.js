@@ -64,8 +64,8 @@ export function effects(scene,vessel,random){
   const stars=new T.Points(spots,new T.PointsMaterial({size:.045,color:0xffd587,transparent:true,opacity:.9}))
   stars.frustumCulled=false
   scene.add(stars)
-  return (p,t,power,burst,wet)=>{
-    flash.position.set(p.x-1.8+.51*Math.sin(t),2.35+power*.5,p.z-.35)
+  return (p,t,power,burst,wet,portrait,dx)=>{
+    flash.position.set(p.x+(portrait?(dx>0?1.8:-1.8):-1.7)+.32*Math.sin(t),2.05+power*.76,p.z+.8)
     flareLight.position.copy(flash.position);flareLight.intensity=power*16
     core.position.copy(flash.position)
     flash.material.uniforms.power.value=power*1.31

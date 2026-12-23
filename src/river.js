@@ -142,9 +142,10 @@ function create(canvas){
   const mirror=new T.PerspectiveCamera()
   const rt=new T.WebGLRenderTarget(384,256)
   const reflected={value:new T.Matrix4()},wave={value:V(0,0,0)}
+  const wake={value:new T.Vector4()}
   const sea=new T.MeshPhongMaterial({color:0x103a4e,shininess:80,specular:0x7894ae})
   sea.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{lakeTime:time,mirrorTex:{value:rt.texture},reflected,wave,hull:inverse})
+    Object.assign(s.uniforms,{lakeTime:time,mirrorTex:{value:rt.texture},reflected,wave,hull:inverse,wake})
     s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <worldpos_vertex>',`
       #include <worldpos_vertex>
       wp=(modelMatrix*vec4(transformed,1.)).xyz;`)
@@ -152,6 +153,7 @@ function create(canvas){
       varying vec3 wp;
       uniform float lakeTime;
       uniform vec3 wave;
+      uniform vec4 wake;
       uniform sampler2D mirrorTex;
       uniform mat4 reflected,hull;
       float hash(vec2 p){return fract(sin(dot(p,vec2(72.13,51.79)))*42137.7);}
@@ -179,12 +181,19 @@ function create(canvas){
       vec3 refl=texture2D(mirrorTex,clamp(uv,.002,.998)).rgb;
       float fresnel=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.);
       totalEmissiveRadiance+=refl*(.19+fresnel*.62);
+      float along=-dot(diff,wake.xy);
+      float across=abs(dot(diff,vec2(-wake.y,wake.x)));
+      float ridge=across-.21-.36*along+.09*h;
+      float foam=smoothstep(.48,1.26,h)*exp(-abs(ridge)*11.)*smoothstep(-.45,.16,along)*(1.-smoothstep(.45,2.,along));
+      totalEmissiveRadiance+=vec3(.43,.81,.91)*foam*wake.z;
+      totalEmissiveRadiance+=vec3(.09,.35,.41)*wake.w*exp(-radius*2.7);
     `)
   }
   const water=new T.Mesh(new T.PlaneGeometry(120,120),sea)
   water.rotation.x=-PI/2;water.receiveShadow=true
   scene.add(water)
-  let previous=0,previousDistance=0
+  let previous=0,previousDistance=0,slowFrames=0,budget=950000,rescale=true
+  const controlled=new URLSearchParams(location.search).has('lab')
   function draw(data){
     const {player,target,t,under,flash}=data
     if(data.reset)first=true
@@ -196,25 +205,33 @@ function create(canvas){
     const focus=p.clone().lerp(goal,.30)
     const offset=focus.clone().sub(p).clampLength(0,2.72)
     focus.copy(p).add(offset)
+    const portrait=innerWidth<innerHeight
+    if(portrait){
+      focus.x=p.x+clamp((goal.x-p.x)*.45,-2.65,2.65)
+      focus.z=p.z+clamp(focus.z-p.z,-2.1,2.1)
+    }
     if(first)anchor.copy(focus)
     else anchor.lerp(focus,1-Math.exp(-dt*5))
     focus.copy(anchor.sub(p).clampLength(0,3.15).add(p))
     const aspect=innerWidth/innerHeight
-    if(cam.aspect!==aspect||canvas.width!==Math.floor(innerWidth*renderer.getPixelRatio())||canvas.height!==Math.floor(innerHeight*renderer.getPixelRatio())){
-      renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(950000/(innerWidth*innerHeight))))
+    if(!controlled && !first && budget>320000){
+      slowFrames=dt>.046?slowFrames+1:Math.max(0,slowFrames-1)
+      if(slowFrames>=12){
+        budget=Math.max(320000,budget*.63)
+        rescale=true
+        slowFrames=0
+      }
+    }
+    if(rescale||cam.aspect!==aspect||canvas.width!==Math.floor(innerWidth*renderer.getPixelRatio())||canvas.height!==Math.floor(innerHeight*renderer.getPixelRatio())){
+      rescale=false
+      renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(budget/(innerWidth*innerHeight))))
       renderer.setSize(innerWidth,innerHeight,false)
       cam.aspect=aspect
       cam.fov=aspect<1?52:43
       cam.updateProjectionMatrix()
     }
-    const portrait=aspect<1
-    // Keep Minh visible even when a long detour puts the next marker off screen.
-    if(portrait){
-      const dx=goal.x-p.x
-      focus.x=p.x+clamp(dx*.45,-2.65,2.65)
-      focus.z=p.z+clamp(focus.z-p.z,-2.1,2.1)
-    }
-    const distance=data.close?4.6:portrait?Math.min(22,Math.max(14,Math.abs(goal.x-p.x)*1.48/aspect)):11.4
+    if(portrait)focus.x=p.x+clamp(focus.x-p.x,-2.55,2.55)
+    const distance=data.close?4.6:portrait?Math.min(18,Math.max(14,Math.abs(goal.x-p.x)*1.48/aspect)):11.4
     if(data.close)focus.copy(p).add(V(0,.9,0))
     previousDistance=first?distance:T.MathUtils.lerp(previousDistance,distance,1-Math.exp(-dt*4))
     cam.position.copy(focus).addScaledVector(V(portrait?.045:.25,.67,.7).normalize(),previousDistance)
@@ -224,7 +241,7 @@ function create(canvas){
     }
     cam.lookAt(focus)
     cam.updateMatrixWorld()
-    flare.position.copy(focus).add(V(-7,10,-4))
+    flare.position.copy(focus).add(V(portrait&&focus.x>p.x?7:-7,10,-4))
     flare.target.position.copy(focus);flare.intensity=flash*3.4
     renderer.shadowMap.autoUpdate=flash>0
     vessel.position.y=-.135+.035*sin(t*2)
@@ -236,9 +253,11 @@ function create(canvas){
     if(first)facing.set(0,0,-1)
     if(!first&&p.distanceTo(lastPos)>.001)facing.subVectors(p,lastPos)
     lastPos.copy(p)
-    const wet=under||!((p.z>7.73&&Math.abs(p.x+5.25)<1.35)||(p.z< -7.73&&Math.abs(p.x-3.78)<1.35))
+    const wet=!((p.z>7.73&&Math.abs(p.x+5.25)<1.35)||(p.z< -7.73&&Math.abs(p.x-3.78)<1.35))
+    const forward=facing.clone().normalize()
+    wake.value.set(forward.x,forward.z,wet&&player.moving&&!under?1:0,under?1:0)
     fill.position.copy(p).add(V(.3,1.65,.81))
-    animate(p,t,flash,data.burst||0,wet)
+    animate(p,t,flash,data.burst||0,wet,portrait,focus.x-p.x)
     minh.move(p,Math.atan2(facing.x,facing.z),player.moving,wet,under,dt,t,first)
     friend.outer.visible=!!data.rescue
     friend.move(V(3.15,-.42,-.72),-2,false,true,false,dt,t,first)

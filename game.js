@@ -363,3 +363,26 @@ function inspectItems(items){
   })
   select(box.children[0],items[0])
 }
+
+let noiseBuffer
+function wash(kind){
+  if(!sound||!audio)return
+  if(!noiseBuffer){
+    noiseBuffer=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
+    const samples=noiseBuffer.getChannelData(0)
+    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  }
+  const [length,cutoff,volume]={
+    wood:[.12,330,.16],water:[.52,1550,.044],boom:[.89,620,.24]
+  }[kind]
+  const stream=audio.createBufferSource(),filter=audio.createBiquadFilter()
+  const gain=audio.createGain(),t=audio.currentTime
+  stream.buffer=noiseBuffer
+  filter.frequency.setValueAtTime(cutoff,t)
+  filter.frequency.exponentialRampToValueAtTime(cutoff*.17,t+length)
+  gain.gain.setValueAtTime(0,t)
+  gain.gain.linearRampToValueAtTime(volume,t+(kind==='water'?.06:.008))
+  gain.gain.exponentialRampToValueAtTime(.0001,t+length)
+  stream.connect(filter).connect(gain).connect(audio.destination)
+  stream.start(t,Math.random()*(1-length),length)
+}

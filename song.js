@@ -45,7 +45,7 @@ chapters.push({
 function crossing(){
   openRiver()
   const player=walker(25,94)
-  let reset=true,burst=0,marker=null
+  let reset=true,burst=0,marker=null,stroke=0
   const close=new URLSearchParams(location.search).get('show')==='char'
   const route=[
     ...(record.detour?[{x:79,y:76,title:'Bơi vòng qua bãi lau'}]:[]),
@@ -63,9 +63,9 @@ function crossing(){
   $('mission').append(meter)
   function markerPosition(target){
     const v=river3D.project(target)
-    const ceiling=innerHeight<500?98:152
+    const ceiling=innerHeight<500?102:205
     const floor=innerHeight-(innerHeight<500?82:156)
-    return {x:clamp(v.x,53,innerWidth-53),y:clamp(v.y,Math.min(ceiling,floor),floor)}
+    return {x:clamp(v.x,53,innerWidth-53),y:clamp(v.y,Math.min(v.x<380?ceiling:140,floor),floor)}
   }
   return {
     aim3D(x,y){
@@ -81,18 +81,25 @@ function crossing(){
     player,release(){held=false;player.goal=null},
     update(dt){
       const active=index>=rescue
-      meter.style.setProperty("--air",gas*25+"%")
       const want=held||keys.has(' ')
       under=want&&gas>0
       gas=clamp(gas+dt*(want?-1:1.7),0,4)
+      meter.style.setProperty('--air',gas*25+'%')
       dive.classList.toggle('down',under)
       player.walk(dt,under?10:18)
+      stroke-=dt
+      if(player.moving&&stroke<=0&&!under){
+        const walking=player.y>88||player.y<12
+        wash(walking?'wood':'water')
+        stroke=walking?.29:.61
+      }
       burst=Math.max(0,burst-dt*2.6)
       flare-=dt
       if(flare<=1.65&&!warn){warn=true;beep(500,.92,.075,1120)}
       if(flare<=0){
         if(!under && --life===0)return fail('Pháo sáng đã rọi trúng ba lần. Đợi lời báo “Lặn ngay” rồi giữ đến khi ánh sáng tắt.')
         burst=1
+        wash('boom')
         beep(115,.42,.11,43)
         warn=false
         flare=active?(record.detour?4.8:3.8):(record.detour?7:5)
@@ -116,7 +123,7 @@ function crossing(){
       const target=route[index]
       if(!target)return
       if(river3D){
-        const flash=Math.min(1,Math.max(0,(1.65-flare)*.63)+burst)
+        const flash=Math.min(1,Math.max(0,(1.65-flare)*.78)+burst)
         river3D.draw({player,target,t:clock,flash,under,burst,reset,close,rescue:index===rescue,letter:index===rescue+1})
         reset=false
         ctx.clearRect(0,0,innerWidth,innerHeight)
