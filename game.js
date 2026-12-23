@@ -165,6 +165,7 @@ function startStage(){
   const def=chapters[record.step]
   $('chapter').textContent='0'+(record.step+1)+' · '+def.title
   controls.replaceChildren()
+  controls.className=""
   message('')
   stage=def.create()
   play()

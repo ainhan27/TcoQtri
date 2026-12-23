@@ -92,7 +92,34 @@ def street():
     assert t.evaluate('record.medic')== (not mobile)
     click('Chọn nâng cấp')
     print('02 pass',suffix)
+def school():
+    click('Ra chốt');click('Vào chặng')
+    if not mobile:
+        t.keyboard.press('1');click('Qua đợt')
+        t.keyboard.press('1');click('Qua đợt')
+        click('Chơi lại chặng')
+    point(16,50)
+    click('Cửa');click('Lớp');click('Qua đợt')
+    goal('Đợt 2')
+    point(50,30)
+    shot('truong'+suffix)
+    click('Băng bó')
+    click('Sân');click('Cửa');click('Lớp');click('Lớp');click('Qua đợt')
+    goal('Đợt 3')
+    point(84,52)
+    for text in ['Sân']*3+['Cửa']*2+['Lớp']:click(text)
+    expect(t.locator('#stats')).to_contain_text('Đạn còn 0')
+    click('Qua đợt')
+    expect(t.locator('.paper')).to_contain_text('Thằng Bảo')
+    assert t.evaluate('record.scout')
+    click('Ngồi cạnh')
+    print('03 pass',suffix)
 def run():
+    if os.getenv('FROM')=='3':
+        t.goto(URL)
+        t.evaluate("bandage=>{save({step:2,name:'Lê Văn Minh',bandage,supply:true});resumeSave()}",not mobile)
+        school()
+        return
     if os.getenv('FROM')=='2':
         t.goto(URL)
         t.evaluate("gear=>{save({step:1,name:'Lê Văn Minh',gear,supply:true});resumeSave()}",'sling' if mobile else 'cloth')
@@ -100,6 +127,8 @@ def run():
         cross()
         click('Đi tiếp')
     street()
+    click('Thêm hai' if mobile else 'Băng cứu')
+    school()
 if __name__=='__main__':
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
