@@ -48,7 +48,7 @@ def cross():
     if mobile:
         box=t.locator('#controls button').bounding_box()
         touch=t.context.new_cdp_session(t)
-        touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+8,'y':box['y']+8}]})
+        touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]})
     else:t.keyboard.down('Space')
     t.wait_for_function("!document.querySelector('#prompt').classList.contains('alert')")
     if mobile:touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
@@ -156,7 +156,7 @@ def run():
     wire()
 if __name__=='__main__':
     with sync_playwright() as p:
-        b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+        b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-webgl'])
         for mobile in [False,True]:
             suffix='-dt' if mobile else ''
             t=b.new_page(viewport={'width':390,'height':844} if mobile else {'width':1440,'height':900},has_touch=mobile,is_mobile=mobile)

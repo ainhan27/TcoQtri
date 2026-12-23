@@ -152,3 +152,17 @@ body.dialogue:before{background:linear-gradient(90deg,#04151c80,transparent 56%)
  .river #controls button{width:72px;height:72px}
  .river #target{font-size:22px;margin:3px 0}
 }
+#breath{height:5px;margin:6px 8px 0 0;transform:skew(-28deg);background:repeating-linear-gradient(to right,transparent 0 24%,#12232a 24% 25%),linear-gradient(to right,#7cc5d3,#fff4bf var(--air),#465050 var(--air))}
+.inkwave{pointer-events:none;position:fixed;z-index:20;box-shadow:0 0 18px #e5ab4f,inset 0 0 12px #ffd68d;border:1px solid #ffecbe;width:32px;height:32px;border-radius:50%;animation:pulse .42s ease-out both}
+@keyframes pulse{from{transform:translate(-50%,-50%) scale(.35)}to{opacity:0;transform:translate(-50%,-50%) scale(2.65)}}
+.preview{display:flex;gap:20px;align-items:center;margin-top:20px;padding:14px 0;border-block:1px solid var(--line)}
+.preview svg{width:54px;height:54px;stroke-width:1.2;color:#ffdd95;filter:drop-shadow(0 0 10px #ffb9517a);animation:rise .22s ease-out}
+.preview small{animation:rise .3s ease-out}
+.actions [data-detail]{background:none;box-shadow:none;clip-path:none;color:var(--ivory)}
+.actions [data-detail]:after{display:none}
+.actions [data-detail].selected{background:linear-gradient(90deg,#eca84938,#ffd6850a);border-color:#ffd685;box-shadow:inset 3px 0 #ffd685;color:#ffdc94}
+@media(max-width:700px){
+ body.dialogue:before{background:linear-gradient(0deg,#061820 40%,transparent 68%),url(assets/lua.webp) 85% top/auto 48% no-repeat!important}
+ .dialogue main{padding-top:0}
+ .dialogue .panel{margin-top:30vh}
+}

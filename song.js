@@ -30,6 +30,10 @@ chapters.push({
   create:crossing,
   after(){
     panel('Bên kia sông · Nâng cấp','Hành trang qua phố','<p>Người tiếp tế vừa được cứu sửa lại quai túi cho Minh. “Còn phải đi xa đấy.”</p>',[['Khăn lọc khói · Nhìn xa hơn',()=>upgrade('cloth')],['Quai đeo · Cõng nhanh hơn',()=>upgrade('sling')]])
+    inspectItems([
+      ['M7 8l22-3 5 24-21 5zM12 12l14-2 3 15-13 3z M13 34v3m5-4v3m4-4v3m5-4v3m5-5v3','Thấm nước, gấp đôi. Tầm nhìn trong khói sẽ rộng hơn.'],
+      ['M10 35C0 12 16 1 29 7S38 26 22 34l-2-4C44 13 14 1 12 21l3 12zM6 21l8-2 2 6-9 2z','Chia đều sức nặng hai bên vai. Cõng Bảo qua phố nhanh hơn.']
+    ])
     function upgrade(gear){
       record.gear=gear
       save(record)
@@ -54,6 +58,9 @@ function crossing(){
   const dive=hold('Lặn · Giữ',v=>held=v)
   if(river3D)dive.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10m-5-5 5 5 5-5M2 16q3 3 6 0t6 0 7 0M2 20q3 3 6 0t6 0 7 0"/></svg>Lặn · Giữ'
   const rescue=route.length-3
+  const meter=document.createElement('div')
+  meter.id='breath'
+  $('mission').append(meter)
   function markerPosition(target){
     const v=river3D.project(target)
     const ceiling=innerHeight<500?98:152
@@ -74,6 +81,7 @@ function crossing(){
     player,release(){held=false;player.goal=null},
     update(dt){
       const active=index>=rescue
+      meter.style.setProperty("--air",gas*25+"%")
       const want=held||keys.has(' ')
       under=want&&gas>0
       gas=clamp(gas+dt*(want?-1:1.7),0,4)

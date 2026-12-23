@@ -42,6 +42,8 @@ export function effects(scene,vessel,random){
   lamp(vessel,.3,3.12,-2.7,7)
   lamp(scene,-4.04,1.43,10,4)
   lamp(scene,5,1.43,-10,4)
+  const flareLight=new T.PointLight(0xffb46e,0,8)
+  scene.add(flareLight)
   const flash=sprite(scene,0xffb35f,1,7)
   const core=sprite(scene,0xffeea4,2,1.1)
   const fog=Array.from({length:21},(_,i)=>{
@@ -63,9 +65,10 @@ export function effects(scene,vessel,random){
   stars.frustumCulled=false
   scene.add(stars)
   return (p,t,power,burst,wet)=>{
-    flash.position.set(p.x-3+.55*Math.sin(t),3+power,p.z-3)
+    flash.position.set(p.x-1.8+.51*Math.sin(t),2.35+power*.5,p.z-.35)
+    flareLight.position.copy(flash.position);flareLight.intensity=power*16
     core.position.copy(flash.position)
-    flash.material.uniforms.power.value=power*.97
+    flash.material.uniforms.power.value=power*1.31
     core.material.uniforms.power.value=power*3
     fog.forEach((m,i)=>{
       m.position.set((i*7.06+t*.38)%38-19,.58+.28*Math.sin(i+t*.5),i*19.3%24-13)
@@ -74,11 +77,11 @@ export function effects(scene,vessel,random){
     smoke.forEach((m,i)=>{
       const k=(t*.42+i/8)%1
       m.position.copy(flash.position)
-      m.position.y-=k*3.1
-      m.position.x+=k*1.3
-      m.scale.setScalar(.5+3*k)
+      m.position.y+=k*1.5
+      m.position.x+=k*1.9
+      m.scale.setScalar(1+3*k)
       m.material.uniforms.age.value=t+i
-      m.material.uniforms.power.value=(power+burst)*.6*(1-k)
+      m.material.uniforms.power.value=(power+burst)*.92*(1-k)
     })
     ripples.forEach((m,i)=>{
       const k=(t*.61+i/4)%1
@@ -92,7 +95,7 @@ export function effects(scene,vessel,random){
       const k=(i*.782+t*.54)%1
       const spark=i<65
       array[3*i]=spark?flash.position.x+Math.cos(i*34)*k*1.8:(i*3.74+.27*t)%32-16
-      array[3*i+1]=spark?(power>0?flash.position.y-3*k*k:-8):.8+.54*Math.sin(i*25+t)
+      array[3*i+1]=spark?(power>0?flash.position.y-2.2*k*k:-8):.8+.54*Math.sin(i*25+t)
       array[3*i+2]=spark?flash.position.z+Math.sin(i*34)*k*1.8:i*1.68%26-13
     }
     spots.attributes.position.needsUpdate=true

@@ -37,7 +37,7 @@ function create(canvas){
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.15
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(43,1,.12,85)
-  scene.fog=new T.FogExp2(0x244761,.043)
+  scene.fog=new T.FogExp2(0x213d58,.046)
   scene.background=new T.Color(0x315975)
   const hemi=new T.HemisphereLight(0x9bc0eb,0x45566e,.95)
   const moon=new T.DirectionalLight(0x94c6ff,1.35)
@@ -184,7 +184,7 @@ function create(canvas){
   const water=new T.Mesh(new T.PlaneGeometry(120,120),sea)
   water.rotation.x=-PI/2;water.receiveShadow=true
   scene.add(water)
-  let previous=0
+  let previous=0,previousDistance=0
   function draw(data){
     const {player,target,t,under,flash}=data
     if(data.reset)first=true
@@ -207,9 +207,17 @@ function create(canvas){
       cam.fov=aspect<1?52:43
       cam.updateProjectionMatrix()
     }
-    const distance=(data.close?4.6:aspect<1?14:10.6)
+    const portrait=aspect<1
+    // Keep Minh visible even when a long detour puts the next marker off screen.
+    if(portrait){
+      const dx=goal.x-p.x
+      focus.x=p.x+clamp(dx*.45,-2.65,2.65)
+      focus.z=p.z+clamp(focus.z-p.z,-2.1,2.1)
+    }
+    const distance=data.close?4.6:portrait?Math.min(22,Math.max(14,Math.abs(goal.x-p.x)*1.48/aspect)):11.4
     if(data.close)focus.copy(p).add(V(0,.9,0))
-    cam.position.copy(focus).addScaledVector(V(.25,.67,.7).normalize(),distance)
+    previousDistance=first?distance:T.MathUtils.lerp(previousDistance,distance,1-Math.exp(-dt*4))
+    cam.position.copy(focus).addScaledVector(V(portrait?.045:.25,.67,.7).normalize(),previousDistance)
     if(data.burst&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       cam.position.x+=sin(t*103)*data.burst*.13
       cam.position.y+=sin(t*81)*data.burst*.09
@@ -220,7 +228,7 @@ function create(canvas){
     flare.target.position.copy(focus);flare.intensity=flash*3.4
     renderer.shadowMap.autoUpdate=flash>0
     vessel.position.y=-.135+.035*sin(t*2)
-    vessel.position.z=1.1
+    vessel.position.z=.77
     vessel.position.x=-1.95
     vessel.rotation.z=(data.rescue?.24:.05)*sin(t*3)
     vessel.updateMatrixWorld(true)
@@ -229,7 +237,7 @@ function create(canvas){
     if(!first&&p.distanceTo(lastPos)>.001)facing.subVectors(p,lastPos)
     lastPos.copy(p)
     const wet=under||!((p.z>7.73&&Math.abs(p.x+5.25)<1.35)||(p.z< -7.73&&Math.abs(p.x-3.78)<1.35))
-    fill.position.copy(p).add(V(.3,1.8,1))
+    fill.position.copy(p).add(V(.3,1.65,.81))
     animate(p,t,flash,data.burst||0,wet)
     minh.move(p,Math.atan2(facing.x,facing.z),player.moving,wet,under,dt,t,first)
     friend.outer.visible=!!data.rescue

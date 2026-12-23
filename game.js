@@ -109,7 +109,7 @@ function menu(){
   </article>`)
   $('help').onclick=()=>panel('Hướng dẫn','Cách chơi',`<p>Chạm hoặc kéo trên cảnh để di chuyển. Trên máy tính, dùng chuột, WASD hoặc phím mũi tên. Đi đến dấu vàng.</p>
     <p>Giữ nút hành động hoặc phím cách theo chỉ dẫn. Nhấn Esc hoặc nút tạm dừng để xem lại cách chơi từng chặng.</p>
-    <small>Trò chơi lưu đầu chặng và thư trên trình duyệt này nếu bộ nhớ khả dụng. Âm thanh mặc định tắt.</small>`,[['Trở về',menu]])
+    <small>Trò chơi lưu đầu chặng và thư trên trình duyệt này nếu bộ nhớ khả dụng. Âm thanh bắt đầu sau thao tác đầu tiên. Dùng nút loa để bật hoặc tắt.</small>`,[['Trở về',menu]])
   $('about').onclick=()=>panel('Truyện hư cấu · 1972','Lời hứa ngày đi',`<p>Minh, cậu học trò mười bảy tuổi, khai thêm một tuổi để đi cùng Bảo. Trong ba lô là cây bút máy của cha và lá thư chưa kịp gửi cho mẹ.</p><p>Trên đường vào Thành, Minh phải đưa một mệnh lệnh đến tay người nhận. Đường về, cậu còn một lời hứa.</p><small>Nhân vật và tình tiết hư cấu trong bối cảnh 81 ngày đêm ở Thành cổ Quảng Trị.</small>`,[['Trở về',menu]])
   $('start').onclick=()=>saved?resumeSave():signup()
   if(saved)$('new').onclick=()=>panel('Lượt chơi mới','Viết lại từ đầu?', '<p>Tiến độ cũ sẽ được thay khi bạn chọn kỷ vật.</p>',[['Điền tờ khai',signup],['Trở về',menu]])
@@ -149,6 +149,10 @@ function choose(name){
   }
   panel('Ngày lên đường','Mang gì theo?',`<p>Nét mực run. Minh đã thành mười tám trên giấy. Bên cạnh cây bút máy của cha, còn vừa một kỷ vật.</p>`,
     [['Sợi chỉ mẹ buộc',()=>pack('thread')],['Tấm ảnh lớp',()=>pack('photo')],['Điền lại tên',signup]])
+  inspectItems([
+    ['M3 32Q17 32 22 12C24 3 13 1 12 12S32 30 34 20 24 16 27 24L37 36M18 22l-3-4','Sợi chỉ nhỏ như một nét mực. Mẹ dạy Minh thắt nút từ ngày còn đi thả diều.'],
+    ['M3 10l32-5 3 25-32 5z M8 13l24-4 2 16-24 4z M12 24l4-7 6 5 4-5 5 4','Mặt sau tấm ảnh còn tên của cả lớp. Bảo đứng hàng cuối, sát bên Minh.']
+  ])
 }
 function resumeSave(){
   record={...saved}
@@ -168,6 +172,7 @@ function startStage(){
   const def=chapters[record.step]
   $('chapter').textContent='0'+(record.step+1)+' · '+def.title
   controls.replaceChildren()
+  $('breath')?.remove()
   controls.className=""
   message('')
   stage=def.create()
@@ -197,7 +202,7 @@ function letter(){
   const def=chapters[record.step]
   panel('Hoàn thành chặng 0'+(record.step+1)+' · '+def.title,'Thư gửi mẹ',
     letters.slice(0,record.step+1).map(t=>'<p>'+t+'</p>').join(''),
-    [[def.afterLabel||'Chọn nâng cấp',def.after],['Chơi lại chặng',()=>{save({...record,won:false});resumeSave()}],['Về menu',menu]],true)
+    [[def.afterLabel||'Chọn nâng cấp',def.after],['Chơi lại chặng',()=>{save({...record,won:false});resumeSave()}],...(def.after===menu?[]:[['Về menu',menu]])],true)
 }
 function advance(choice){
   if(!chapters[record.step+1])return menu()
@@ -293,4 +298,68 @@ if(new URLSearchParams(location.search).has('lab')){
       if(running)stage.draw()
     }
   }
+}
+
+// UI foley. One soft tap on hover, a pair of wooden knocks and an
+// overtone on selection. No recordings are needed for offline play.
+function foley(kind){
+  if(!audio||!sound)return
+  const t=audio.currentTime
+  function chime(hz,seconds,level,delay=0){
+    const tone=audio.createOscillator(),gain=audio.createGain(),at=t+delay
+    tone.frequency.setValueAtTime(hz,at)
+    tone.frequency.exponentialRampToValueAtTime(hz*.88,at+seconds)
+    gain.gain.setValueAtTime(0,at)
+    gain.gain.linearRampToValueAtTime(level,at+.004)
+    gain.gain.exponentialRampToValueAtTime(.0001,at+seconds)
+    tone.connect(gain).connect(audio.destination)
+    tone.start(at);tone.stop(at+seconds)
+  }
+  if(kind==='hover'){chime(1620,.055,.011);return}
+  chime(kind==='item'?457:370,.13,.053)
+  chime(1780,.065,.023,.014)
+  chime(810,.28,.016,.032)
+  if(kind==='item')chime(1190,.46,.025,.082)
+}
+let soundChosen=false
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  if(button.id==='audio'){soundChosen=true;return}
+  if(!soundChosen&&!window.riverLab){
+    soundChosen=true
+    if(!sound)toggleSound()
+  }
+  if(button.id==='pause'||button.id==='full')return
+  foley(button.dataset.detail?'item':'click')
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const rect=button.getBoundingClientRect()
+  const pulse=document.createElement('div')
+  pulse.className='inkwave'
+  pulse.style.left=(e.detail?e.clientX:rect.left+rect.width/2)+'px'
+  pulse.style.top=(e.detail?e.clientY:rect.top+rect.height/2)+'px'
+  document.body.append(pulse)
+  pulse.onanimationend=()=>pulse.remove()
+},true)
+document.addEventListener('pointerover',e=>{
+  const b=e.target.closest('button')
+  if(b&&!b.contains(e.relatedTarget)&&e.pointerType==='mouse')foley('hover')
+})
+function inspectItems(items){
+  const box=screenUI.querySelector('.actions')
+  const description=document.createElement('div')
+  description.className='preview'
+  description.setAttribute('aria-live','polite')
+  box.before(description)
+  const select=(b,item)=>{
+    if(b.classList.contains('selected'))return
+    for(const el of box.children)el.classList.toggle('selected',el===b)
+    description.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="'+item[0]+'"/></svg><small>'+item[1]+'</small>'
+  }
+  items.forEach((item,i)=>{
+    const b=box.children[i]
+    b.dataset.detail='item'
+    b.onpointerenter=b.onfocus=()=>select(b,item)
+  })
+  select(box.children[0],items[0])
 }
