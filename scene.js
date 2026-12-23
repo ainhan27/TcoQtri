@@ -63,8 +63,9 @@ function mark(p,color='#ffda79'){
     poly(color,-8,-47,0,-38,8,-47,0,-58)
   })
 }
-function person(p,swim=false,hidden=false,walking=false,coat='#758255'){
+function person(p,swim=false,hidden=false,walking=false,coat='#758255',crouch=false){
   local(p,()=>{
+    if(crouch)ctx.scale(1,.5)
     oval('#04172472',1,1,18,7)
     if(swim){
       for(let i=0;i<3;i++){
@@ -189,4 +190,27 @@ function banks(){
     line('#382c27',2,X(68)-33,y,X(68)+36,y-3)
   }
   glow(X(68)+26,Y(3)-19,85,'#ffba44ef');oval('#ffeb96',X(68)+26,Y(3)-19,4,8)
+}
+// Sloping brick faces in screen space, with a darker return on the right.
+function wall(a,b,y,height=30){
+  const l=X(a),r=X(b),base=Y(y),d=Math.min(10,view.h*.023),h=height*view.scale
+  poly('#151c2099',l,base,r,base,r+22,base+12,l+20,base+12)
+  for(let row=0;row<4;row++){
+    for(let x=l;x<r;){
+      const end=Math.min(x+((row%2&&x===l)?13:29)*view.scale,r)
+      const t=base-(row+1)*h/4
+      poly(['#794936','#8f5740','#74483a','#995d3d'][Math.floor(rand(x+row)*4)],x,t,end-1,t,end-1,t+h/4-1,x,t+h/4-1)
+      if(row===3)poly('#bc865d',x,t,x-d,t-d,end-d,t-d,end-1,t)
+      x=end
+    }
+  }
+  poly('#57392e',l,base,l-d,base-d,l-d,base-d-h,l,base-h)
+}
+function earth(){
+  const w=innerWidth,h=innerHeight
+  ctx.fillStyle=gradient('#554b42','#292f2d');ctx.fillRect(0,0,w,h)
+  for(let i=0;i<(w+h)*.86;i++){
+    const x=w*rand(i),y=h*rand(i+564),a=i%13
+    poly(['#825544','#806853','#3e3530','#241f1b'][i%4],x,y,x+a,y-4,x+a+7,y+1,x+5,y+6)
+  }
 }

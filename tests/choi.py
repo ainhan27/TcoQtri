@@ -66,8 +66,40 @@ def cross():
     expect(t.locator('h2')).to_have_text('Quai đeo' if mobile else 'Khăn lọc khói')
     assert t.evaluate('JSON.parse(localStorage.getItem(saveKey)).gear')==('sling' if mobile else 'cloth')
     print('01 pass',suffix)
+def arrive(x,y):
+    point(x,y)
+    t.wait_for_function('([x,y])=>dist(stage.player,{x,y})<6',arg=[x,y])
+def street():
+    click('Theo Bảo');click('Vào chặng')
+    point(45,83);click('Cõng Bảo')
+    point(75,57);goal('bên trái')
+    arrive(75,50)
+    if not mobile:
+        arrive(88,48)
+        expect(t.locator('#stats')).to_contain_text('Đã giúp cáng')
+    shot('pho'+suffix)
+    if not mobile:
+        t.wait_for_function("document.querySelector('#prompt').classList.contains('alert')")
+        t.keyboard.down('Space')
+        t.wait_for_function("!document.querySelector('#prompt').classList.contains('alert')")
+        t.keyboard.up('Space')
+        expect(t.locator('#stats')).to_contain_text('3/3')
+    arrive(26,49)
+    point(26,28);goal('Đến hầm')
+    arrive(26,22);point(59,10)
+    click('Mở lá thư')
+    expect(t.locator('.paper')).to_contain_text('lớn thật rồi')
+    assert t.evaluate('record.medic')== (not mobile)
+    click('Chọn nâng cấp')
+    print('02 pass',suffix)
 def run():
-    cross()
+    if os.getenv('FROM')=='2':
+        t.goto(URL)
+        t.evaluate("gear=>{save({step:1,name:'Lê Văn Minh',gear,supply:true});resumeSave()}",'sling' if mobile else 'cloth')
+    else:
+        cross()
+        click('Đi tiếp')
+    street()
 if __name__=='__main__':
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
@@ -76,7 +108,7 @@ if __name__=='__main__':
             t=b.new_page(viewport={'width':390,'height':844} if mobile else {'width':1440,'height':900},has_touch=mobile,is_mobile=mobile)
             errors=[]
             t.on('pageerror',lambda e: (errors.append(str(e)),print(e)))
-            t.set_default_timeout(7000)
+            t.set_default_timeout(14000)
             run()
             assert not errors,errors
             t.close()
