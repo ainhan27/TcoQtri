@@ -22,3 +22,17 @@ Bản gốc còn nhắc Thương hiệu & Công luận, Báo Mới, Đại Đoà
 
 - Cảnh bến sông trên menu được tạo riêng bằng công cụ tạo ảnh, không dựa trên ảnh báo chí. Cổng thành, trang phục, ánh trăng và thuyền là cách điệu, CẦN KIỂM CHỨNG nếu dùng cho mục đích phục dựng.
 - Cảnh chơi vẽ bằng mã, âm thanh tổng hợp. Font [Dancing Script](https://fontsource.org/fonts/dancing-script), [Lora](https://fontsource.org/fonts/lora), [Be Vietnam Pro](https://fontsource.org/fonts/be-vietnam-pro) từ các gói Fontsource, SIL OFL 1.1, giữ giấy phép trong assets/fonts.
+
+## Chặng 1 · Nguồn mô hình
+
+Chỉ dùng mô hình Quaternius theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Các trang kenney.nl, quaternius.com, api.polyhaven.com bị chặn CONNECT 403. Đã tải được [bản phân phối Git](https://github.com/trebeljahr/quaternius-showcase/tree/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb) và đối chiếu [LICENSES.md từng gói](https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md). Không đưa mã showcase vào game. Tên trong assets/cc0 giữ nguyên. Trang tác giả dưới đây theo danh mục giấy phép, chưa truy cập trực tiếp.
+
+| Gói · tác giả Quaternius · CC0-1.0 | Tệp GLB |
+|---|---|
+| [Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularcharacters.html) · modular_men | Farmer, điều chỉnh màu, mũ, hoạt ảnh và hành trang khi chạy |
+| [Ultimate Nature](https://quaternius.com/packs/ultimatenature.html) · nature_pack | Willow_2, Rock_2, Grass, Bush_1, Lilypad, Wheat (cách điệu cụm lau) |
+| [Animated Cute Fish](https://quaternius.com/packs/cutefish.html) · cute_fish_pack | Dock_Long, Boat |
+| [Survival](https://quaternius.com/packs/survival.html) · survival_pack | Backpack, FirstAidKit, Raft_Paddle, WoodenTorch |
+| [Medieval Village](https://quaternius.com/packs/medievalvillage.html) · medieval_village_pack | Crate |
+
+Không tải texture ngoài. Nước, bóng, phản chiếu, quầng sáng, sương và chuyển động thực vật tính trong lúc chạy. Tranh menu ben.webp và nền chân dung Lụa – Minh lua.webp do công cụ tạo ảnh dựng riêng, chỉ dùng cho giao diện 2D. Three.js r160.1 và GLTFLoader dùng giấy phép MIT trong assets/three-LICENSE.txt. Trang phục và đạo cụ cách điệu, CẦN KIỂM CHỨNG lịch sử.
